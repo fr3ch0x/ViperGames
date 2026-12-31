@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Viper Games — Marketplace Digital</title>
+  <meta name="claude:search" content="Marketplace de keys de juegos, gift cards y recargas por ID para Venezuela. Se filtra el catálogo, se arma un carrito con precios en dólares y bolívares y se pide por WhatsApp. Tema oscuro.">
+  <style>
+    :root {
+      --bg: #0c0918;
+      --surface: #17122b;
+      --surface-2: #221b3d;
+      --border: #322759;
+      --text: #f5f3ff;
+      --muted: #a69ec7;
+      --accent: #7c3aed;
+      --accent-2: #f97316;
+      --deal: #22c55e;
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding-bottom: 72px;
+    }
+
+    /* Topbar estilo Eneba */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(12, 9, 24, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      font-size: 1.3rem;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      background: linear-gradient(90deg, #c084fc, var(--accent-2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      white-space: nowrap;
+    }
+    .top-search {
+      flex: 1;
+      min-width: 220px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 10px;
+      outline: none;
+    }
+    .top-search:focus { border-color: #a855f7; }
+
+    .rate-pill {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.8rem;
+      padding: 7px 12px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      white-space: nowrap;
+    }
+    .rate-pill strong { color: var(--text); }
+    .refresh-btn {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 0.74rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .cart-btn {
+      background: linear-gradient(90deg, var(--accent), #9333ea);
+      color: #fff;
+      border: none;
+      padding: 9px 16px;
+      border-radius: 10px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+    }
+    .badge {
+      background: rgba(0, 0, 0, 0.35);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+    }
+
+    /* Sub-barra de categorías */
+    .subnav {
+      border-top: 1px solid rgba(50, 39, 89, 0.55);
+      background: var(--surface);
+    }
+    .subnav-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 8px 20px;
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+    }
+    .cat-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--muted);
+      padding: 6px 14px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .cat-btn.active, .cat-btn:hover {
+      background: var(--surface-2);
+      color: #fff;
+      border-color: var(--border);
+    }
+
+    /* Layout principal */
+    .container {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 22px 20px;
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      gap: 22px;
+      align-items: start;
+    }
+
+    /* Sidebar de filtros */
+    .sidebar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      position: sticky;
+      top: 108px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .filter-group h3 {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    .chip-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .chip {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 0.8rem;
+      padding: 5px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .chip.active {
+      background: var(--accent);
+      border-color: #a855f7;
+      color: #fff;
+      font-weight: 600;
+    }
+    .price-inputs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .mini-input {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 7px 9px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+    }
+    .clear-btn {
+      width: 100%;
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 8px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.84rem;
+    }
+    .clear-btn:hover { color: #fff; border-color: #a855f7; }
+
+    /* Toolbar resultados */
+    .results-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .results-count { color: var(--muted); font-size: 0.9rem; }
+    .sort-select {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 9px;
+      font-size: 0.86rem;
+    }
+
+    /* Grid de productos */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
+      gap: 14px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 0.16s, border-color 0.16s;
+    }
+    .card:hover {
+      transform: translateY(-3px);
+      border-color: #a855f7;
+    }
+    .cover {
+      height: 112px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: linear-gradient(135deg, rgba(124, 58, 237, 0.35), rgba(249, 115, 22, 0.22));
+      border-bottom: 1px solid var(--border);
+    }
+    .cover-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+    .pill {
+      background: rgba(12, 9, 24, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 2px 8px;
+      border-radius: 6px;
+      color: #e9d5ff;
+    }
+    .pill.deal { color: #86efac; }
+    .platform-tag {
+      font-size: 0.76rem;
+      color: var(--text);
+      opacity: 0.9;
+      font-weight: 600;
+    }
+    .card-body {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+    }
+    .card h3 { font-size: 0.98rem; line-height: 1.3; }
+    .meta { font-size: 0.8rem; color: var(--muted); }
+    .card-footer {
+      padding: 0 14px 14px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .price { font-size: 1.15rem; font-weight: 800; color: #fff; }
+    .price-bs { display: block; font-size: 0.76rem; color: var(--muted); font-weight: 500; }
+    .add-btn {
+      background: var(--accent-2);
+      color: #140b05;
+      border: none;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-weight: 800;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+    .add-btn:hover { filter: brightness(1.08); }
+
+    /* Drawer Carrito */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.68);
+      display: none;
+      z-index: 60;
+    }
+    .overlay.open { display: block; }
+    .drawer {
+      position: fixed;
+      top: 0;
+      right: -420px;
+      width: min(400px, 100%);
+      height: 100%;
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      z-index: 70;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      transition: right 0.25s ease;
+    }
+    .drawer.open { right: 0; }
+    .drawer-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .close-btn {
+      background: transparent;
+      color: var(--muted);
+      border: none;
+      font-size: 1.4rem;
+      cursor: pointer;
+    }
+    .cart-items {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .cart-item {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      border-radius: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .cart-item small { color: var(--muted); display: block; }
+    .rm-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: #f87171;
+      border-radius: 6px;
+      padding: 4px 8px;
+      cursor: pointer;
+    }
+    .drawer-footer {
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .total-box {
+      display: flex;
+      justify-content: space-between;
+      font-weight: 700;
+    }
+    .total-sub { display: block; font-size: 0.82rem; color: var(--muted); text-align: right; font-weight: 500; }
+    .input-field {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 9px 11px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+    }
+    .wa-btn {
+      width: 100%;
+      background: var(--deal);
+      color: #06210f;
+      font-weight: 900;
+      border: none;
+      padding: 12px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+
+    footer {
+      max-width: 1320px;
+      margin: 34px auto 0;
+      padding: 18px 20px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.84rem;
+      text-align: center;
+    }
+
+    @media (max-width: 900px) {
+      .container { grid-template-columns: 1fr; }
+      .sidebar { position: static; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="topbar">
+      <div class="brand">Viper Games</div>
+      <input type="search" id="searchInput" class="top-search" placeholder="Buscar keys, gift cards o recargas..." />
+      <div class="rate-pill"><span>Tasa USDT: <strong id="rateValue">—</strong></span> <span id="rateSource"></span></div>
+      <button class="cart-btn" id="openCartBtn">
+        Carrito <span class="badge" id="cartCount">0</span>
+      </button>
+    </div>
+    <nav class="subnav">
+      <div class="subnav-inner" id="catNav">
+        <button class="cat-btn active" data-cat="todos">Todo el catálogo</button>
+        <button class="cat-btn" data-cat="juegos">Juegos (Keys)</button>
+        <button class="cat-btn" data-cat="giftcards">Gift Cards</button>
+        <button class="cat-btn" data-cat="recargas">Recargas por ID</button>
+      </div>
+    </nav>
+  </header>
+
+  <div class="container">
+    <aside class="sidebar">
+      <div class="filter-group">
+        <h3>Plataforma</h3>
+        <div class="chip-list" id="platformChips">
+          <button class="chip active" data-val="todos">Todas</button>
+          <button class="chip" data-val="PC">PC</button>
+          <button class="chip" data-val="PlayStation">PlayStation</button>
+          <button class="chip" data-val="Steam">Steam</button>
+          <button class="chip" data-val="Roblox">Roblox</button>
+          <button class="chip" data-val="Móvil">Móvil</button>
+        </div>
+      </div>
+
+      <div class="filter-group">
+        <h3>Región</h3>
+        <div class="chip-list" id="regionChips">
+          <button class="chip active" data-val="todos">Todas</button>
+          <button class="chip" data-val="Global">Global</button>
+          <button class="chip" data-val="USA">USA</button>
+          <button class="chip" data-val="ID / Server">ID / Server</button>
+        </div>
+      </div>
+
+      <div class="filter-group">
+        <h3>Rango de precio (USD)</h3>
+        <div class="price-inputs">
+          <input type="number" id="minPrice" class="mini-input" placeholder="Mín $" min="0" step="0.5" />
+          <input type="number" id="maxPrice" class="mini-input" placeholder="Máx $" min="0" step="0.5" />
+        </div>
+      </div>
+
+      <button type="button" class="clear-btn" id="clearFiltersBtn">Limpiar filtros</button>
+    </aside>
+
+    <main>
+      <div class="results-bar">
+        <div class="results-count" id="resultsCount">Mostrando productos</div>
+        <select id="sortSelect" class="sort-select">
+          <option value="featured">Destacados</option>
+          <option value="price-asc">Precio: menor a mayor</option>
+          <option value="price-desc">Precio: mayor a menor</option>
+        </select>
+      </div>
+      <section class="grid" id="catalog"></section>
+    </main>
+  </div>
+
+  <div class="overlay" id="overlay"></div>
+  <aside class="drawer" id="drawer">
+    <div class="drawer-header">
+      <h2>Tu pedido</h2>
+      <button class="close-btn" id="closeCartBtn" aria-label="Cerrar">&times;</button>
+    </div>
+    <div class="cart-items" id="cartItems"></div>
+    <div class="drawer-footer">
+      <div class="total-box">
+        <span>Total estimado:</span>
+        <div>
+          <span id="cartTotal">$0.00</span>
+          <small class="total-sub" id="cartTotalBs">≈ Bs. 0,00</small>
+        </div>
+      </div>
+      <input type="text" id="playerInfo" class="input-field" placeholder="ID de jugador, correo o usuario" />
+      <input type="text" id="serverInfo" class="input-field" placeholder="Servidor / Región (ej. LATAM, USA, Global)" />
+      <select id="payMethod" class="input-field">
+        <option value="Pago Móvil (Bs.)">Pago Móvil (Bs.)</option>
+        <option value="Binance USDT">Binance USDT</option>
+        <option value="Zinli">Zinli</option>
+      </select>
+      <p id="cartMsg" role="alert"></p>
+      <button class="wa-btn" id="whatsappBtn">Pedir por WhatsApp</button>
+    </div>
+  </aside>
+
+  <footer>
+    <p><strong>Viper Games</strong> — Las recargas por ID erróneo no tienen reembolso. Verifica tus datos antes de pagar.</p>
+  </footer>
+
+  <script>
+    const WHATSAPP_NUMBER = "584123743226";
+    // EDITA AQUÍ la tasa cada día
+    const RATE = 1120.50;
+
+    const PRODUCTS = [
+      // Juegos (Keys) — plantilla editable
+      { id: "g1", cat: "juegos", platform: "PC", region: "Global", badge: "Key", name: "Grand Theft Auto V (Key PC)", meta: "Entrega digital • Confirmar región", price: 11.35 },
+      { id: "g2", cat: "juegos", platform: "PC", region: "Global", badge: "Key", name: "Minecraft Java & Bedrock", meta: "Código oficial • Confirmar región", price: 13.00 },
+      { id: "g3", cat: "juegos", platform: "PC", region: "Global", badge: "Key", name: "Red Dead Redemption 2", meta: "PC • Confirmar región", price: 13.60 },
+      { id: "g4", cat: "juegos", platform: "PC", region: "Global", badge: "Stock", name: "EA Sports FC 27 (Key PC/Xbox)", meta: "Consultar edición y stock", price: 25.45 },
+
+      // Gift Cards — plantilla editable
+      { id: "c1", cat: "giftcards", platform: "PlayStation", region: "USA", badge: "Gift Card", name: "PlayStation Store $10 USD", meta: "Cuenta USA • Código digital", price: 10.55 },
+      { id: "c2", cat: "giftcards", platform: "PlayStation", region: "USA", badge: "Gift Card", name: "PlayStation Store $20 USD", meta: "Cuenta USA • Código digital", price: 21.10 },
+      { id: "c3", cat: "giftcards", platform: "Steam", region: "USA", badge: "Gift Card", name: "Steam Gift Card $10 USD", meta: "Canje directo • Confirmar región y stock", price: 13.40 },
+      { id: "c4", cat: "giftcards", platform: "Roblox", region: "USA", badge: "Gift Card", name: "Roblox Gift Card $10 USD", meta: "Código digital oficial", price: 10.40 },
+
+      // Recargas Free Fire LATAM
+      { id: "ff1", cat: "recargas", platform: "Móvil", region: "ID / Server", badge: "Rápido", name: "Free Fire — 110 Diamantes", meta: "LATAM • Por ID • Sin contraseña", price: 0.93 },
+      { id: "ff2", cat: "recargas", platform: "Móvil", region: "ID / Server", badge: "Rápido", name: "Free Fire — 341 Diamantes", meta: "LATAM • Por ID • Sin contraseña", price: 2.55 },
+      { id: "ff3", cat: "recargas", platform: "Móvil", region: "ID / Server", badge: "Top", name: "Free Fire — 572 Diamantes", meta: "LATAM • Por ID • Sin contraseña", price: 4.32 },
+      { id: "ff4", cat: "recargas", platform: "Móvil", region: "ID / Server", badge: "Top", name: "Free Fire — 1166 Diamantes", meta: "LATAM • Por ID • Sin contraseña", price: 8.00 },
+      { id: "ff5", cat: "recargas", platform: "Móvil", region: "ID / Server", badge: "Pack", name: "Free Fire — 2398 Diamantes", meta: "LATAM • Por ID • Sin contraseña", price: 15.95 },
+
+      // Recargas Mobile Legends (Codashop)
+      { id: "ml1", cat: "recargas", platform: "Móvil", region: "ID / Server", badge: "2x Bonus", name: "Mobile Legends — 100 Diamantes (50+50)", meta: "Primera recarga • ID + Server", price: 1.15 },
+      { id: "ml2", cat: "recargas", platform: "Móvil", region: "ID / Server", badge: "2x Bonus", name: "Mobile Legends — 300 Diamantes (150+150)", meta: "Primera recarga • ID + Server", price: 3.35 },
+      { id: "ml3", cat: "recargas", platform: "Móvil", region: "ID / Server", badge: "2x Bonus", name: "Mobile Legends — 500 Diamantes (250+250)", meta: "Primera recarga • ID + Server", price: 5.60 },
+      { id: "ml4", cat: "recargas", platform: "Móvil", region: "ID / Server", badge: "2x Bonus", name: "Mobile Legends — 1000 Diamantes (500+500)", meta: "Primera recarga • ID + Server", price: 11.20 },
+      { id: "ml5", cat: "recargas", platform: "Móvil", region: "ID / Server", badge: "Pase", name: "Mobile Legends — Twilight Pass", meta: "Una vez por cuenta • ID + Server", price: 10.15 },
+      { id: "ml6", cat: "recargas", platform: "Móvil", region: "ID / Server", badge: "Top", name: "Mobile Legends — 1160 Diamantes", meta: "Por ID + Server", price: 22.40 },
+      { id: "ml7", cat: "recargas", platform: "Móvil", region: "ID / Server", badge: "Pack", name: "Mobile Legends — 1770 Diamantes", meta: "Por ID + Server", price: 33.60 },
+
+      // Recargas Blood Strike (Smile.one)
+      { id: "bs1", cat: "recargas", platform: "Móvil", region: "ID / Server", badge: "Extra", name: "Blood Strike — 100+5+Extra 11 Gold", meta: "Por User ID + Server", price: 0.80 },
+      { id: "bs2", cat: "recargas", platform: "Móvil", region: "ID / Server", badge: "Extra", name: "Blood Strike — 300+20+Extra 32 Gold", meta: "Por User ID + Server", price: 2.20 },
+      { id: "bs3", cat: "recargas", platform: "Móvil", region: "ID / Server", badge: "Extra", name: "Blood Strike — 500+40+Extra 54 Gold", meta: "Por User ID + Server", price: 3.70 },
+      { id: "bs4", cat: "recargas", platform: "Móvil", region: "ID / Server", badge: "Extra", name: "Blood Strike — 1000+100+Extra 110 Gold", meta: "Por User ID + Server", price: 7.35 },
+      { id: "bs5", cat: "recargas", platform: "Móvil", region: "ID / Server", badge: "Extra", name: "Blood Strike — 2000+260+Extra 226 Gold", meta: "Por User ID + Server", price: 14.60 },
+      { id: "bs6", cat: "recargas", platform: "Móvil", region: "ID / Server", badge: "Pack", name: "Blood Strike — 5000+800+Extra 580 Gold", meta: "Por User ID + Server", price: 36.35 }
+    ];
+
+    const fmtBs = new Intl.NumberFormat("es-VE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+    let filters = { cat: "todos", platform: "todos", region: "todos", sort: "featured" };
+    let cart = [];
+    try { cart = JSON.parse(localStorage.getItem("vg_cart") || "[]").map(c => { const p = PRODUCTS.find(x => x.id === c.id); return p && { ...p, qty: c.qty }; }).filter(Boolean); } catch (_) {}
+    const rateState = { value: RATE, source: "USDT 30/12" };
+
+    const esc = (s) => String(s).replace(/[&<>"']/g, m => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[m]));
+
+    const toBs = (usd) => usd * rateState.value;
+
+    function renderRateBadge() {
+      document.getElementById("rateValue").textContent = `Bs. ${fmtBs.format(rateState.value)}`;
+      document.getElementById("rateSource").textContent = `(${rateState.source})`;
+    }
+
+    async function updateRate() {
+      try {
+        const res = await fetch("https://ve.dolarapi.com/v1/dolares/paralelo", { cache: "no-store" });
+        if (!res.ok) throw new Error();
+        const d = await res.json();
+        const v = Number(d.promedio);
+        if (!(v > 0)) throw new Error();
+        rateState.value = v;
+        rateState.source = "actualizada " + new Date(d.fechaActualizacion || Date.now()).toLocaleString("es-VE", { dateStyle: "short", timeStyle: "short" });
+      } catch (_) {
+        rateState.source = "sin conexión, confirma la tasa";
+      }
+      renderRateBadge(); renderCatalog(); renderCart();
+    }
+
+    function getFilteredProducts() {
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const minP = parseFloat(document.getElementById("minPrice").value);
+      const maxP = parseFloat(document.getElementById("maxPrice").value);
+
+      let list = PRODUCTS.filter(p => {
+        if (filters.cat !== "todos" && p.cat !== filters.cat) return false;
+        if (filters.platform !== "todos" && p.platform !== filters.platform) return false;
+        if (filters.region !== "todos" && p.region !== filters.region) return false;
+        if (!Number.isNaN(minP) && p.price < minP) return false;
+        if (!Number.isNaN(maxP) && p.price > maxP) return false;
+        if (q && !(p.name.toLowerCase().includes(q) || p.meta.toLowerCase().includes(q) || p.platform.toLowerCase().includes(q))) return false;
+        return true;
+      });
+
+      if (filters.sort === "price-asc") list.sort((a, b) => a.price - b.price);
+      if (filters.sort === "price-desc") list.sort((a, b) => b.price - a.price);
+      return list;
+    }
+
+    function renderCatalog() {
+      const list = getFilteredProducts();
+      document.getElementById("resultsCount").textContent = `${list.length} resultado${list.length === 1 ? "" : "s"}`;
+      const el = document.getElementById("catalog");
+
+      if (!list.length) {
+        el.innerHTML = `<p style="color:var(--muted)">No hay productos con esos filtros.</p>`;
+        return;
+      }
+
+      el.innerHTML = list.map(p => `
+        <article class="card">
+          <div>
+            <div class="cover">
+              <div class="cover-top">
+                <span class="pill">${esc(p.region)}</span>
+                <span class="pill deal">${esc(p.badge)}</span>
+              </div>
+              <span class="platform-tag">${esc(p.platform)}</span>
+            </div>
+            <div class="card-body">
+              <h3>${esc(p.name)}</h3>
+              <p class="meta">${esc(p.meta)}</p>
+            </div>
+          </div>
+          <div class="card-footer">
+            <span class="price">
+              $${p.price.toFixed(2)}
+              <small class="price-bs">≈ Bs. ${fmtBs.format(toBs(p.price))}</small>
+            </span>
+            <button class="add-btn" onclick="addToCart('${esc(p.id)}')">Agregar</button>
+          </div>
+        </article>
+      `).join("");
+    }
+
+    function saveCart() {
+      try { localStorage.setItem("vg_cart", JSON.stringify(cart)); } catch (_) {}
+      renderCart();
+    }
+
+    function addToCart(id) {
+      const item = PRODUCTS.find(p => p.id === id);
+      if (!item) return;
+      const existing = cart.find(c => c.id === id);
+      if (existing) existing.qty += 1;
+      else cart.push({ ...item, qty: 1 });
+      saveCart();
+      openDrawer();
+    }
+
+    function removeFromCart(id) {
+      cart = cart.filter(c => c.id !== id);
+      saveCart();
+    }
+
+    function renderCart() {
+      const count = cart.reduce((acc, i) => acc + i.qty, 0);
+      const total = cart.reduce((acc, i) => acc + i.price * i.qty, 0);
+      document.getElementById("cartCount").textContent = count;
+      document.getElementById("cartTotal").textContent = `$${total.toFixed(2)}`;
+      document.getElementById("cartTotalBs").textContent = `≈ Bs. ${fmtBs.format(toBs(total))}`;
+
+      const box = document.getElementById("cartItems");
+      if (!cart.length) {
+        box.innerHTML = `<p style="color:var(--muted)">Tu carrito está vacío.</p>`;
+        return;
+      }
+      box.innerHTML = cart.map(i => {
+        const sub = i.price * i.qty;
+        return `
+          <div class="cart-item">
+            <div>
+              <strong>${esc(i.name)}</strong>
+              <small>Cant: ${i.qty} • $${sub.toFixed(2)} (≈ Bs. ${fmtBs.format(toBs(sub))})</small>
+            </div>
+            <button class="rm-btn" onclick="removeFromCart('${esc(i.id)}')">Quitar</button>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function bindChips(containerId, key) {
+      document.getElementById(containerId).addEventListener("click", (e) => {
+        const btn = e.target.closest(".chip");
+        if (!btn) return;
+        document.querySelectorAll(`#${containerId} .chip`).forEach(c => c.classList.remove("active"));
+        btn.classList.add("active");
+        filters[key] = btn.dataset.val;
+        renderCatalog();
+      });
+    }
+
+    function openDrawer() {
+      document.getElementById("overlay").classList.add("open");
+      document.getElementById("drawer").classList.add("open");
+    }
+    function closeDrawer() {
+      document.getElementById("overlay").classList.remove("open");
+      document.getElementById("drawer").classList.remove("open");
+    }
+
+    document.getElementById("catNav").addEventListener("click", (e) => {
+      const btn = e.target.closest(".cat-btn");
+      if (!btn) return;
+      document.querySelectorAll(".cat-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      filters.cat = btn.dataset.cat;
+      renderCatalog();
+    });
+
+    bindChips("platformChips", "platform");
+    bindChips("regionChips", "region");
+
+    document.getElementById("sortSelect").addEventListener("change", (e) => {
+      filters.sort = e.target.value;
+      renderCatalog();
+    });
+    document.getElementById("searchInput").addEventListener("input", renderCatalog);
+    document.getElementById("minPrice").addEventListener("input", renderCatalog);
+    document.getElementById("maxPrice").addEventListener("input", renderCatalog);
+
+    document.getElementById("clearFiltersBtn").addEventListener("click", () => {
+      filters = { cat: "todos", platform: "todos", region: "todos", sort: "featured" };
+      document.getElementById("searchInput").value = "";
+      document.getElementById("minPrice").value = "";
+      document.getElementById("maxPrice").value = "";
+      document.getElementById("sortSelect").value = "featured";
+      document.querySelectorAll(".cat-btn").forEach((b, i) => b.classList.toggle("active", i === 0));
+      document.querySelectorAll("#platformChips .chip, #regionChips .chip").forEach((c, i) => c.classList.toggle("active", c.dataset.val === "todos"));
+      renderCatalog();
+    });
+
+    document.getElementById("openCartBtn").addEventListener("click", openDrawer);
+    document.getElementById("closeCartBtn").addEventListener("click", closeDrawer);
+    document.getElementById("overlay").addEventListener("click", closeDrawer);
+
+    document.getElementById("whatsappBtn").addEventListener("click", () => {
+      if (!cart.length) return void (document.getElementById("cartMsg").textContent = "Agrega al menos un producto al carrito.");
+      const playerInfo = document.getElementById("playerInfo").value.trim() || "No especificado";
+      const serverInfo = document.getElementById("serverInfo").value.trim() || "No especificado";
+      const payMethod = document.getElementById("payMethod").value;
+      const total = cart.reduce((acc, i) => acc + i.price * i.qty, 0);
+      const totalBs = toBs(total);
+
+      const lines = cart.map(i => {
+        const sub = i.price * i.qty;
+        return `• ${i.name} x${i.qty} ($${sub.toFixed(2)} / ≈ Bs. ${fmtBs.format(toBs(sub))})`;
+      }).join("\n");
+
+      const msg =
+`Hola Viper Games, quiero hacer este pedido:
+
+${lines}
+
+Total estimado: $${total.toFixed(2)} (≈ Bs. ${fmtBs.format(totalBs)})
+Tasa referencia: Bs. ${fmtBs.format(rateState.value)} (${rateState.source})
+Método de pago: ${payMethod}
+ID / Correo / Usuario: ${playerInfo}
+Servidor / Región: ${serverInfo}`;
+
+      document.getElementById("cartMsg").textContent = "";
+      const a = Object.assign(document.createElement("a"), { href: `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`, target: "_blank", rel: "noopener noreferrer" });
+      document.body.append(a); a.click(); a.remove();
+    });
+
+    renderRateBadge();
+    renderCatalog();
+    renderCart();
+    updateRate();
+    setInterval(updateRate, 10 * 60 * 1000);
+  </script>
+</body>
+</html>
